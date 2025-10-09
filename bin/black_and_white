@@ -9,6 +9,7 @@ ci_image_dir="${HOME}/games/black_and_white/images/creature_isle/"
 backup_dir="${HOME}/games/black_and_white/backups"
 creature_dir="${HOME}/games/black_and_white/creatures"
 patch_dir="${HOME}/games/black_and_white/patches"
+map_dir="${HOME}/games/black_and_white/maps"
 latest_readme="${install_dir}/readme-patch-v142.txt"
 latest_ci_readme="${install_dir}/CreatureIsle/readme-patch-v124.txt"
 patches=(
@@ -49,6 +50,9 @@ function main() {
   case "${1}" in
     install)
       install "${2}"
+      ;;
+    install_maps)
+      install_maps
       ;;
     configure)
       install
@@ -131,6 +135,7 @@ function install() {
     install_game
     fix_creature_cave
     install_patches
+    install_maps
   fi
   if 
     test 'ci' = "${1}" \
@@ -140,6 +145,13 @@ function install() {
     install_ci
     install_ci_patches
   fi
+#  if 
+#    test 'gm' = "${1}" \
+#    && ! check_gm_install
+#  then
+#    download_gm
+#    install_gm
+#  fi
 }
 
 
@@ -148,6 +160,9 @@ function play() {
   if test 'ci' = "${1}"; then
     cd "${install_dir}/CreatureIsle" || fail "Failed to enter install path." "${?}"
     wine CreatureIsle.exe || fail "Failed to start Creature Isle." "${?}"
+  elif test 'gm' = "${1}"; then
+    cd "${install_dir}/CreatureIsle" || fail "Failed to enter install path." "${?}"
+    wine CreatureIsle.exe '-SETTINGS:.\scripts\Megamod.cfg' || fail "Failed to start Genesis Mod." "${?}"
   else
     cd "${install_dir}" || fail "Failed to enter install path." "${?}"
     wine runblack.exe  || fail "Failed to start the game." "${?}"
@@ -165,7 +180,8 @@ function configure() {
 function backup() {
   name="${1:-$(date --iso-8601=second)}"
   output 'backing up game state'
-  cd "${backup_dir}" || fail "Failed to enter save directory."
+  mkdir -p "${backup_dir}"
+  cd "${backup_dir}" || fail "Failed to enter backup directory."
 
   if test -d "${name}"; then
     fail "Backup already exists:  '${name}'"
@@ -343,6 +359,10 @@ function configure_wine() {
   output 'replacing mono with .NET'
   winetricks remove_mono >/dev/null 2>&1 || fail "Failed to remove mono." "${?}"
   winetricks dotnet45 >/dev/null 2>&1 || fail "Failed to install dotnet." "${?}"
+
+  # winetricks dotnet sets the Windows version to server 2k3.
+  output 'Fix the Windows version now, if necessary.'
+  winecfg
 }
 
 
@@ -373,6 +393,15 @@ function install_patches() {
     output "installing patch:  '${patch}.exe'"
     wine "${patch_dir}/${patch}.exe" >/dev/null 2>&1 || fail "Patch installer failed:  '${patch}.exe'" "${?}"
   done
+}
+
+
+function install_maps() {
+  cd "${map_dir}" || fail "Failed to enter map directory." "${?}"
+  for map in *; do
+    rsync -r "${map}"/ "${install_dir}"/ || fail "Failed to install map:  '${map}'" "${?}"
+  done
+  cd "${OLDPWD}"
 }
 
 
