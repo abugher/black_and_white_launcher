@@ -4,12 +4,17 @@ shopt -s nullglob
 
 #install_dir="${HOME}/wineprefixes/black_and_white/drive_c/BlackAndWhite"
 install_dir="${HOME}/wineprefixes/black_and_white/drive_c/Program Files/Lionhead Studios Ltd/Black & White"
+ci_install_dir="${HOME}/wineprefixes/black_and_white/drive_c/Program Files/Lionhead Studios Ltd/Black & White/CreatureIsle"
 image_dir="${HOME}/games/black_and_white/images/black_and_white/"
 ci_image_dir="${HOME}/games/black_and_white/images/creature_isle/"
 backup_dir="${HOME}/games/black_and_white/backups"
 creature_dir="${HOME}/games/black_and_white/creatures"
+creature_editor_dir="${HOME}/games/black_and_white/creature_editor"
 patch_dir="${HOME}/games/black_and_white/patches"
 map_dir="${HOME}/games/black_and_white/maps"
+map_editor_dir="${HOME}/games/black_and_white/map_editor"
+music_dir="${HOME}/games/black_and_white/music/bw"
+ci_music_dir="${HOME}/games/black_and_white/music/ci"
 latest_readme="${install_dir}/readme-patch-v142.txt"
 latest_ci_readme="${install_dir}/CreatureIsle/readme-patch-v124.txt"
 patches=(
@@ -71,11 +76,24 @@ function main() {
     restore_creature)
       restore_creature "${2}" "${3}"
       ;;
+    edit_creature)
+      shift 1
+      edit_creature "${@}"
+      ;;
     '')
       ;&
     play)
       install "${2}"
       play "${2}"
+      ;;
+    fix_ci_music)
+      fix_ci_music
+      ;;
+    winecfg)
+      winecfg
+      ;;
+    regedit)
+      wine regedit
       ;;
     *)
       usage
@@ -136,6 +154,7 @@ function install() {
     fix_creature_cave
     install_patches
     install_maps
+    install_creature_editor
   fi
   if 
     test 'ci' = "${1}" \
@@ -143,6 +162,7 @@ function install() {
   then
     download_ci_patches
     install_ci
+    fix_ci_music
     install_ci_patches
   fi
 #  if 
@@ -165,8 +185,15 @@ function play() {
     wine CreatureIsle.exe '-SETTINGS:.\scripts\Megamod.cfg' || fail "Failed to start Genesis Mod." "${?}"
   else
     cd "${install_dir}" || fail "Failed to enter install path." "${?}"
-    wine runblack.exe  || fail "Failed to start the game." "${?}"
+    wine runblack.exe || fail "Failed to start the game." "${?}"
   fi
+}
+
+
+function edit_creature() {
+  output 'launching creature editor (kong)'
+  cd "${install_dir}" || fail "Failed to enter install path." "${?}"
+  wine kong.exe "${@}" || fail "Failed to launch the creature editor." "${?}"
 }
 
 
@@ -405,11 +432,52 @@ function install_maps() {
 }
 
 
+function install_creature_editor() {
+  cd "${creature_editor_dir}" || fail "Failed to enter creature editor directory." "${?}"
+  cp kong.exe "${install_dir}"/ || fail "Failed to install creature editor." "${?}"
+  cd "${OLDPWD}"
+}
+
+
 function install_ci_patches() {
   for patch in "${ci_patches[@]}"; do
     output "installing patch:  '${patch}.exe'"
     wine "${patch_dir}/${patch}.exe" >/dev/null 2>&1 || fail "Patch installer failed:  '${patch}.exe'" "${?}"
   done
+}
+
+
+function fix_ci_music() {
+  # B&W music works by default (from CD, as it is not at the install location),
+  # but CI music does not.  It is probably unhappy about being the second
+  # drive.
+  # 
+  # It could probably be fixed by switching the drives, similar to how the MW3
+  # script does for its expansion pack.
+  #
+  # Instead, set a registry key telling both games where to look for music.
+  # Presumably that will break music for the main game (untested), so install
+  # the music for both games, first.
+  #
+  # Turns out it's the same music.  CI ships it because it plays from the CD by
+  # default, to keep you from having to switch CDs just for music.  There is a
+  # casing difference in the directory name "align" vs "ALIGN", but that does
+  # not seem to matter.
+  #
+  # The registry hack makes both games look at the install directory for music.
+  # They use the same relative path, because they think they'll be looking at a
+  # CD.  Music installed under the CreatureIsle subdirectory will be ignored by
+  # both games.
+  # 
+  # So.  Install just the main game's music.  Then apply a registry hack to
+  # play music from the install directory.
+
+  # Install B&W music.
+  mkdir -p "${install_dir}/Audio/Music/" || fail "Failed to create music directory." "${?}"
+  rsync -rv "${music_dir}/" "${install_dir}/Audio/Music/" || fail "Failed to install music for Creature Isle." "${?}"
+
+  # Hack registry to load music from main drive.
+  wine regedit fix_music.reg || fail "Failed to hack registry for music." "${?}"
 }
 
 
@@ -432,6 +500,7 @@ function usage() {
   output '  black_and_white restore [backup name]'
   output '  black_and_white backup_creature <profile name> [creature name]'
   output '  black_and_white restore_creature <profile name> [creature name]'
+  output '  black_and_white edit_creature'
   output ''
   output 'Without arguments, "play" is the implied action.  "play" implies "install" as a'
   output 'prior action.  "install" acts only if the game is not yet installed.'
