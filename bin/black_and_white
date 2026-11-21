@@ -63,6 +63,9 @@ function main() {
       install
       configure
       ;;
+    configure_wine)
+      configure_wine
+      ;;
     backup)
       backup "${2}"
       ;;
@@ -379,8 +382,12 @@ function configure_wine() {
 
   cd "${WINEPREFIX}/dosdevices/" || fail "Failed to enter dosdevices directory." "${?}"
   output 'mapping "optical" drives'
-  ln -s "${image_dir}" d: || fail "Failed to map drive D: to image directory." "${?}"
-  ln -s "${ci_image_dir}" e: || fail "Failed to map drive E: to image directory." "${?}"
+  if ! test -e d:; then
+    ln -s "${image_dir}" d: || fail "Failed to map drive D: to image directory." "${?}"
+  fi
+  if ! test -e e:; then
+    ln -s "${ci_image_dir}" e: || fail "Failed to map drive E: to image directory." "${?}"
+  fi
   cd "${OLDPWD}"
 
   output 'replacing mono with .NET'
