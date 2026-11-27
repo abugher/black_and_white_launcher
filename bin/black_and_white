@@ -15,6 +15,7 @@ map_dir="${HOME}/games/black_and_white/maps"
 map_editor_dir="${HOME}/games/black_and_white/map_editor"
 music_dir="${HOME}/games/black_and_white/music/bw"
 ci_music_dir="${HOME}/games/black_and_white/music/ci"
+fix_wonder_descriptions="${HOME}/games/black_and_white/bin/fix_wonder_descriptions"
 latest_readme="${install_dir}/readme-patch-v142.txt"
 latest_ci_readme="${install_dir}/CreatureIsle/readme-patch-v124.txt"
 patches=(
@@ -156,6 +157,7 @@ function install() {
     install_game
     fix_creature_cave
     install_patches
+    fix_wonder_descriptions
     install_maps
     install_creature_editor
   fi
@@ -175,6 +177,16 @@ function install() {
 #    download_gm
 #    install_gm
 #  fi
+}
+
+
+function fix_wonder_descriptions() {
+  if ! (
+    cd "${install_dir}" || fail "Failed to enter install path." "${?}"
+    $fix_wonder_descriptions
+  ); then 
+    fail "Failed to fix wonder descriptions." "${?}"
+  fi
 }
 
 
