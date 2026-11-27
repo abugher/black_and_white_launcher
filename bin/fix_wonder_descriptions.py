@@ -11,7 +11,7 @@ TARGETS = [
 
 general_paragraphs = [
     "When a wonder is completed, belief will increase, expanding your influence.  The wonder also directly expands your influence.",
-    "Building a wonder requires seven scaffolds.  The type of a wonder depends on the culture of the village that made the scaffolds."
+    "Building a wonder requires seven scaffolds.  The type of a wonder depends on the culture of the village that made the scaffolds.",
     "The size of a wonder depends on the belief of the village where it is built.  Building near an artifact increases the size of a wonder.  The effects of a wonder scale with its size, but so does its cost in wood.",
     "Any more wonders will add to belief, influence, and any other effects.  If a wonder is destroyed, influence and effects are lost, but belief is kept.",
 ]
