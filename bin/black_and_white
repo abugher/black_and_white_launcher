@@ -11,6 +11,7 @@ backup_dir="${HOME}/games/black_and_white/backups"
 creature_dir="${HOME}/games/black_and_white/creatures"
 creature_editor_dir="${HOME}/games/black_and_white/creature_editor"
 patch_dir="${HOME}/games/black_and_white/patches"
+mod_dir="${HOME}/games/black_and_white/mods"
 map_dir="${HOME}/games/black_and_white/maps"
 map_editor_dir="${HOME}/games/black_and_white/map_editor"
 music_dir="${HOME}/games/black_and_white/music/bw"
@@ -30,6 +31,8 @@ patches=(
   'BW_Villager_Banter'
 )
 declare -A patch_urls
+# URL for B&W Ultimate download, in case that gets working:
+# https://www.bwgame.net/downloads/black-white-ultimate.1460/download
 patch_urls=(
   ['Black_White_Patch_v1.100']='https://forum.bwgame.net/downloads/v1-1-patch.129/download'
   ['black_white_patch_v1_20']='https://forum.bwgame.net/downloads/v1-2-patch.130/download'
@@ -59,6 +62,9 @@ function main() {
       ;;
     install_maps)
       install_maps
+      ;;
+    install_ultimate)
+      install_ultimate
       ;;
     configure)
       install
@@ -160,6 +166,7 @@ function install() {
     fix_wonder_descriptions
     install_maps
     install_creature_editor
+    install_ultimate
   fi
   if 
     test 'ci' = "${1}" \
@@ -198,6 +205,9 @@ function play() {
   elif test 'gm' = "${1}"; then
     cd "${install_dir}/CreatureIsle" || fail "Failed to enter install path." "${?}"
     wine CreatureIsle.exe '-SETTINGS:.\scripts\Megamod.cfg' || fail "Failed to start Genesis Mod." "${?}"
+  elif test 'ultimate' = "${1}"; then
+    cd "${install_dir}/Ultimate" || fail "Failed to enter install path." "${?}"
+    wine BWUltimate.exe || fail "Failed to start Black & White Ultimate." "${?}"
   else
     cd "${install_dir}" || fail "Failed to enter install path." "${?}"
     wine runblack.exe || fail "Failed to start the game." "${?}"
@@ -455,6 +465,11 @@ function install_creature_editor() {
   cd "${creature_editor_dir}" || fail "Failed to enter creature editor directory." "${?}"
   cp kong.exe "${install_dir}"/ || fail "Failed to install creature editor." "${?}"
   cd "${OLDPWD}"
+}
+
+
+function install_ultimate() {
+  rsync -r "${mod_dir}/Ultimate/" "${install_dir}/Ultimate/" || fail "Failed to install Ultimate." "${?}"
 }
 
 
