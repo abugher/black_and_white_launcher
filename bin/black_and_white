@@ -207,7 +207,7 @@ function play() {
     wine CreatureIsle.exe '-SETTINGS:.\scripts\Megamod.cfg' || fail "Failed to start Genesis Mod." "${?}"
   elif test 'ultimate' = "${1}"; then
     cd "${install_dir}/Ultimate" || fail "Failed to enter install path." "${?}"
-    wine BWUltimate.exe || fail "Failed to start Black & White Ultimate." "${?}"
+    WINEDLLOVERRIDES="ddraw=b,d3dim,d3dim700=n,b" wine BWUltimate.exe || fail "Failed to start Black & White Ultimate." "${?}"
   else
     cd "${install_dir}" || fail "Failed to enter install path." "${?}"
     wine runblack.exe || fail "Failed to start the game." "${?}"
